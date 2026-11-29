@@ -57,3 +57,21 @@ test('studi condivisi entro la licenza, scadenza e revoca', async t=>{
   assert.equal((await post('/clienti/salva',{...study,id:randomUUID()},colleague)).status,401);
   assert.equal((await get('/_portal/db.mjs')).status,404);
 });
+
+import { overlap, rentThreshold } from '../retail.js';
+import { towns } from '../territori.js';
+
+test('catalogo delle tre province e centri univoci',()=>{
+  assert.equal(new Set(towns.map(t=>t.code)).size,68);
+  for(const [province,n] of [['PT',20],['PO',7],['FI',41]])
+    assert.equal(towns.filter(t=>t.province===province).length,n);
+  assert.ok(towns.every(t=>t.lat>43 && t.lat<44.5 && t.lon>10 && t.lon<12));
+});
+test('sovrapposizioni, zero attività e soglia canone',()=>{
+  assert.deepEqual(overlap(new Set(['node/1','way/1']),new Set(['node/1','node/2'])),{onlyA:1,onlyB:1,shared:1});
+  assert.deepEqual(overlap(new Set(),new Set()),{onlyA:0,onlyB:0,shared:0});
+  assert.deepEqual(rentThreshold(1200,1800,8,25),{delta:600,extra:3});
+  assert.deepEqual(rentThreshold(1800,1200,8,25),{delta:-600,extra:3});
+  assert.deepEqual(rentThreshold(1.20,1.30,.1,1),{delta:.1,extra:1});
+  assert.equal(rentThreshold(0,100,0,25),null);
+});

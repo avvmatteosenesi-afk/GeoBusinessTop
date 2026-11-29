@@ -1,6 +1,10 @@
 # GeoBusiness
 
-Mappa per valutare la presenza di attività economiche attorno a una possibile sede. La demo pubblica parte da Prato e propone anche Agliana e Pistoia. I dati provengono da OpenStreetMap tramite Overpass. I risultati dipendono dalla copertura dei dati e dalla disponibilità dei servizi esterni.
+Mappa per valutare la presenza di attività economiche attorno a una possibile sede. La demo pubblica parte da Prato e copre i 20 comuni della provincia di Pistoia, i 7 della provincia di Prato e i 41 della Città metropolitana di Firenze. I punti iniziali provengono dai centroidi comunali pubblicati dalla Regione Toscana al 1° gennaio 2024 (EPSG:3003, convertiti in WGS84). Prato, Agliana e Pistoia mantengono la centratura urbana originaria. La scelta precisa della sede avviene sulla mappa.
+
+Il confronto A/B abbina analisi della stessa categoria e raggio. Individua gli elementi OSM esclusivi e comuni per tipo e ID, considerando il punto rappresentativo delle geometrie. Gli esiti e le ipotesi economiche del confronto restano nella pagina durante la sessione. La soglia di scontrini copre solo la differenza tra i canoni mensili.
+
+[Catalogo dei comuni e dei centroidi della Regione Toscana](https://www.regione.toscana.it/-/codici-istat-e-codici-agenzia-delle-entrate-per-i-comuni-della-toscana). I dati provengono da OpenStreetMap tramite Overpass. I risultati dipendono dalla copertura dei dati e dalla disponibilità dei servizi esterni.
 
 ## Demo e portale
 

@@ -1,3 +1,4 @@
+import { towns } from '../territori.js';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -9,7 +10,10 @@ const mapHtml = read('../index.html');
 const landing = read('../portale/index.html');
 const css = read('../portale/portal.css');
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cities = new Map([['43.88,11.096','Prato'],['43.903,10.994','Agliana'],['43.933,10.917','Pistoia']]);
+const cities=new Map(towns.map(t=>[t.code,t.name]));
+const legacyCities=new Map([['43.88,11.096','100005'],['43.903,10.994','047002'],['43.933,10.917','047014']]);
+const cityCode=value=>legacyCities.get(value) ?? value;
+const assets=new Map(['/retail.js','/territori.js'].map(path=>[path,read('..'+path)]));
 const categories = new Map([['amenity=restaurant','Ristoranti'],['amenity=bar','Bar'],['shop=supermarket','Supermercati'],['amenity=pharmacy','Farmacie'],['leisure=fitness_centre','Palestre'],['tourism=hotel','Alberghi'],['shop=clothes','Abbigliamento']]);
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const fail = (status,message) => Object.assign(new Error(message),{status});
@@ -33,8 +37,8 @@ function studyValues(form) {
   const lat=Number(form.lat), lon=Number(form.lon), radius=Number(form.radius);
   if(!name || name.length>100 || notes.length>1500 || !form.lat?.trim() || !form.lon?.trim() ||
      !Number.isFinite(lat) || Math.abs(lat)>90 || !Number.isFinite(lon) || Math.abs(lon)>180 ||
-     !cities.has(form.city) || !categories.has(form.category) || ![1000,3000,5000].includes(radius)) throw fail(400,'Controlla nome, note e parametri della mappa.');
-  return {name,notes,lat,lon,radius,city:form.city,category:form.category};
+     !cities.has(cityCode(form.city)) || !categories.has(form.category) || ![1000,3000,5000].includes(radius)) throw fail(400,'Controlla nome, note e parametri della mappa.');
+  return {name,notes,lat,lon,radius,city:cityCode(form.city),category:form.category};
 }
 
 function privateMap(row) {
@@ -47,8 +51,8 @@ function privateMap(row) {
   ${['lat','lon','city','category','radius'].map(k=>'<input type="hidden" name="'+k+'">').join('')}
   <button disabled>Salva studio</button> <a href="/clienti/">Torna all’archivio</a>
   <p>Lo studio conserva il punto, i filtri e le note. Premi Analizza per ottenere i risultati aggiornati.</p></form></section>`;
-  const initial=study ? JSON.stringify({lat:study.lat,lon:study.lon,category:study.category,radius:study.radius,city:study.city}) : 'null';
-  return mapHtml.replace('href="./portale/"','href="/portale/"').replace('<!-- study-editor -->',()=>editor+'<script type="application/json" id="study-data">'+initial+'</script>');
+  const initial=study ? JSON.stringify({lat:study.lat,lon:study.lon,category:study.category,radius:study.radius,city:cityCode(study.city)}) : 'null';
+  return mapHtml.replace('<head>','<head><base href="/">').replace('href="./portale/"','href="/portale/"').replace('<!-- study-editor -->',()=>editor+'<script type="application/json" id="study-data">'+initial+'</script>');
 }
 
 export function application(db, publicOrigin) {
@@ -67,6 +71,7 @@ export function application(db, publicOrigin) {
     try {
       const url=new URL(req.url,origin), path=url.pathname;
       if(req.method==='GET'){
+        if(assets.has(path)) return send(200,assets.get(path),'text/javascript; charset=utf-8');
         if(path==='/') return send(200,mapHtml);
         if(path==='/portale/portal.css') return send(200,css,'text/css; charset=utf-8');
         if(path==='/portale/' || path==='/portale') return send(200,landing.replace('href="./portal.css"','href="/portale/portal.css"').replace(/<!-- availability -->[\s\S]*?<!-- \/availability -->/,'<a class="button" href="/clienti/">Accedi all’area clienti</a>'));
@@ -98,7 +103,7 @@ export function application(db, publicOrigin) {
         const rows=db.prepare('SELECT id,data FROM studies WHERE org=? ORDER BY updated DESC,id').all(user.org);
         const items=rows.map(row=>{
           const s=JSON.parse(row.data);
-          return `<li><a href="/clienti/mappa?id=${row.id}">${escape(s.name)}</a><small>${cities.get(s.city)} · ${categories.get(s.category)} · ${s.radius/1000} km</small></li>`;
+          return `<li><a href="/clienti/mappa?id=${row.id}">${escape(s.name)}</a><small>${cities.get(cityCode(s.city))} · ${categories.get(s.category)} · ${s.radius/1000} km</small></li>`;
         }).join('');
         return send(200,layout('Studi territoriali',`<p class="eyebrow">${escape(user.name)}</p><h1>Studi territoriali</h1><p>Licenza valida fino al ${user.valid_until.split('-').reverse().join('/')} incluso (UTC).</p><a class="button" href="/clienti/mappa">Nuovo studio</a><section class="card"><h2>Archivio</h2>${items?'<ul class="list">'+items+'</ul>':'<p>Il tuo archivio è vuoto. Crea il primo studio scegliendo un punto sulla mappa.</p>'}</section><p></p><form method="post" action="/clienti/esci"><button>Esci dal portale</button></form>`));
       }
