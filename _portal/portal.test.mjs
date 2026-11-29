@@ -75,3 +75,26 @@ test('sovrapposizioni, zero attività e soglia canone',()=>{
   assert.deepEqual(rentThreshold(1.20,1.30,.1,1),{delta:.1,extra:1});
   assert.equal(rentThreshold(0,100,0,25),null);
 });
+
+import { readFileSync } from 'node:fs';
+import { contains, estimate, cellShare } from '../territorio-dati.js';
+test('bacini ISTAT, celle mancanti e archivio cartografico',()=>{
+  const readData=name=>JSON.parse(readFileSync(new URL('../dati/'+name+'.json',import.meta.url)));
+  const grid=readData('popolazione'), coverage=readData('coverage'), center=[43.88,11.096];
+  assert.equal(grid.year,2021);
+  assert.equal(grid.ageGroups.length,3);
+  for(const town of towns){
+    assert.ok(contains(coverage.geometry,[town.lat,town.lon]),town.name);
+    assert.ok(Number.isFinite(estimate(grid,[town.lat,town.lon],5000)),town.name);
+  }
+  assert.equal(contains(coverage.geometry,[45.46,9.19]),false);
+  assert.equal(estimate(grid,center,1000,[]),null);
+  assert.ok(estimate(grid,center,3000)>estimate(grid,center,1000));
+  assert.equal(cellShare(-500,-500,1000),1);
+  assert.ok(Math.abs(cellShare(0,0,1000)-Math.PI/4)<0.001);
+  for(const key of ['restaurant','bar','pharmacy','supermarket','hotel','clothes','fitness_centre']){
+    const data=readData(key);
+    assert.equal(data.timestamp,coverage.timestamp);
+    assert.ok(data.rows.length>0 && data.rows.every(r=>Number.isFinite(r[2]) && Number.isFinite(r[3])));
+  }
+});

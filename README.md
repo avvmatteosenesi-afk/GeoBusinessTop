@@ -4,7 +4,7 @@ Mappa per valutare la presenza di attività economiche attorno a una possibile s
 
 Il confronto A/B abbina analisi della stessa categoria e raggio. Individua gli elementi OSM esclusivi e comuni per tipo e ID, considerando il punto rappresentativo delle geometrie. Gli esiti e le ipotesi economiche del confronto restano nella pagina durante la sessione. La soglia di scontrini copre solo la differenza tra i canoni mensili.
 
-[Catalogo dei comuni e dei centroidi della Regione Toscana](https://www.regione.toscana.it/-/codici-istat-e-codici-agenzia-delle-entrate-per-i-comuni-della-toscana). I dati provengono da OpenStreetMap tramite Overpass. I risultati dipendono dalla copertura dei dati e dalla disponibilità dei servizi esterni.
+[Catalogo dei comuni e dei centroidi della Regione Toscana](https://www.regione.toscana.it/-/codici-istat-e-codici-agenzia-delle-entrate-per-i-comuni-della-toscana). I dati delle attività provengono dall’archivio OpenStreetMap e, fuori copertura, da Overpass. I risultati dipendono dalla copertura dei dati e dalla disponibilità dei servizi esterni.
 
 ## Demo e portale
 
@@ -38,3 +38,17 @@ La sessione dura otto ore. Le operazioni private ricontrollano organizzazione e 
 ```sh
 node --test _portal/portal.test.mjs
 ```
+
+
+## Cartografia e demografia
+
+Le ricerche con centro nelle tre province usano un archivio OpenStreetMap distribuito insieme al sito. La data dell’estratto è inclusa nei file e visibile nei risultati. Gli elementi OSM sono selezionati entro il raggio sul loro punto rappresentativo. L’archivio comprende anche un margine toscano attorno alle province, senza garantire la copertura oltre il confine regionale. Se il catalogo è indisponibile o il punto è esterno all’area servita, il portale tenta la ricerca Overpass. Leaflet 1.9.4 è incluso in locale con la sua licenza. Se entrambi gli sfondi stradali falliscono, la mappa visualizza comuni e perimetro delle tre province.
+
+I dati geografici in `dati/coverage.json` e nei sette file di categoria sono © OpenStreetMap contributors e distribuiti sotto [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). È possibile ricrearli con Python, osmium e shapely:
+`python3 _portal/build_catalog.py toscana-latest.osm.pbf dati`.
+Fonte: [estratto Toscana di OSM France](https://download.openstreetmap.fr/extracts/europe/italy/toscana-latest.osm.pbf).
+
+Il bacino demografico usa la [griglia nazionale ISTAT del censimento 2021](https://www.istat.it/notizia/statistiche-sulla-popolazione-per-griglia-regolare/). Il portale calcola la quota di ciascuna cella da 1 km² compresa nel cerchio, assume popolazione uniforme nella cella e arrotonda il totale. La base demografica include celle italiane oltre i confini provinciali e regionali. Le celle mancanti impediscono la stima. Le coordinate del centro sono interpolate in EPSG:3035. Il profilo comprende il totale e le stime per 0–14, 15–64 e 65 anni e oltre. La fonte e l’anno restano visibili. Il modulo dell’indice usa questa stima e accetta una fonte alternativa documentata. Gli indicatori qualitativi restano facoltativi. L’indice è sperimentale.
+
+L’estrazione della griglia ufficiale è riproducibile con Python e GDAL:
+`python3 _portal/build_population.py dati/popolazione.json`.

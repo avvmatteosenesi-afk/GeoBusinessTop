@@ -13,7 +13,14 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<'
 const cities=new Map(towns.map(t=>[t.code,t.name]));
 const legacyCities=new Map([['43.88,11.096','100005'],['43.903,10.994','047002'],['43.933,10.917','047014']]);
 const cityCode=value=>legacyCities.get(value) ?? value;
-const assets=new Map(['/retail.js','/territori.js'].map(path=>[path,read('..'+path)]));
+const assets=new Map(['/retail.js','/territori.js','/territorio-dati.js'].map(path=>[path,read('..'+path)]));
+const publicFiles=new Map();
+for(const name of ['coverage','popolazione','restaurant','bar','supermarket','pharmacy','fitness_centre','hotel','clothes']){
+  publicFiles.set('/dati/'+name+'.json','application/json; charset=utf-8');
+}
+for(const [name,mime] of [['leaflet.js','text/javascript'],['leaflet.css','text/css'],['LICENSE.txt','text/plain'],...['layers','layers-2x','marker-icon','marker-icon-2x','marker-shadow'].map(n=>['images/'+n+'.png','image/png'])]){
+  publicFiles.set('/vendor/leaflet/'+name,mime);
+}
 const categories = new Map([['amenity=restaurant','Ristoranti'],['amenity=bar','Bar'],['shop=supermarket','Supermercati'],['amenity=pharmacy','Farmacie'],['leisure=fitness_centre','Palestre'],['tourism=hotel','Alberghi'],['shop=clothes','Abbigliamento']]);
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const fail = (status,message) => Object.assign(new Error(message),{status});
@@ -71,6 +78,7 @@ export function application(db, publicOrigin) {
     try {
       const url=new URL(req.url,origin), path=url.pathname;
       if(req.method==='GET'){
+        if(publicFiles.has(path))return send(200,readFileSync(new URL('..'+path,import.meta.url)),publicFiles.get(path));
         if(assets.has(path)) return send(200,assets.get(path),'text/javascript; charset=utf-8');
         if(path==='/') return send(200,mapHtml);
         if(path==='/portale/portal.css') return send(200,css,'text/css; charset=utf-8');
@@ -135,3 +143,4 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const db=openDb(process.env.GEOBUSINESS_DB);
   application(db,process.env.GEOBUSINESS_ORIGIN).listen(Number(process.env.PORT ?? 3000),'127.0.0.1');
 }
+
