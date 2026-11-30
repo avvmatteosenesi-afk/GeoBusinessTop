@@ -19,6 +19,11 @@ const publicFiles=new Map();
 for(const name of ['coverage','popolazione','fatturati','pubblici_firenze',...osmCategories]){
   publicFiles.set('/dati/'+name+'.json','application/json; charset=utf-8');
 }
+const placesIndex=JSON.parse(read('../dati/esercizi/indice.json'));
+for(const name of ['indice',...placesIndex.tiles.map(tile=>tile.key)]){
+  publicFiles.set('/dati/esercizi/'+name+'.json','application/json; charset=utf-8');
+}
+publicFiles.set('/dati/esercizi/LICENZA.txt','text/plain; charset=utf-8');
 for(const [name,mime] of [['leaflet.js','text/javascript'],['leaflet.css','text/css'],['LICENSE.txt','text/plain'],...['layers','layers-2x','marker-icon','marker-icon-2x','marker-shadow'].map(n=>['images/'+n+'.png','image/png'])]){
   publicFiles.set('/vendor/leaflet/'+name,mime);
 }

@@ -5,9 +5,10 @@ export const categories = new Map([
   ['amenity=pharmacy','Farmacie'],['catalog=personal','Cura della persona'],
   ['shop=clothes','Abbigliamento'],['catalog=other_shops','Altri negozi'],
   ['leisure=fitness_centre','Palestre'],['tourism=hotel','Alberghi'],['catalog=lodging','Altre strutture ricettive'],
-  ['registro=pubblici_firenze','Pubblici esercizi · Comune di Firenze']
+  ['places=auto','Auto, ricambi e officine'],['places=fuel','Distributori di carburante'],
+  ['places=laundry','Lavanderie'],['registro=pubblici_firenze','Pubblici esercizi · Comune di Firenze']
 ]);
-export const osmCategories = [...categories.keys()].filter(key=>!['catalog=all','registro=pubblici_firenze'].includes(key)).map(key=>key.split('=')[1]);
+export const osmCategories = [...categories.keys()].filter(key=>key!=='catalog=all' && !key.startsWith('registro=') && !key.startsWith('places=')).map(key=>key.split('=')[1]);
 const euros = new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
 function link(label,url){
   const a=document.createElement('a');

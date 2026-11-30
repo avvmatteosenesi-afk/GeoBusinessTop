@@ -56,3 +56,15 @@ L’estrazione della griglia ufficiale è riproducibile con Python e GDAL:
 Il filtro iniziale unisce le tredici categorie per identificativo OSM. Il registro dei pubblici esercizi del Comune di Firenze si consulta a parte perché contiene anche posizioni senza denominazione commerciale. La sua fonte è il [catalogo open data comunale](https://opendata.comune.fi.it/page_dataset_show?id=5c136300-59a8-4637-a29b-2d53bcf09e4a), CC BY 4.0. Le coordinate EPSG:3003 sono convertite in WGS84.
 
 Il catalogo economico in `dati/fatturati.json` associa ciascuna sede a un dato per esercizio, perimetro, voce contabile e fonte. Le sedi possono condividere lo stesso bilancio. Il collegamento ai punti cartografici usa un identificativo OSM verificato, quando disponibile. Le sedi documentate prive di collegamento cartografico restano consultabili nella sezione Fatturati. Le schede di repertori secondari sono riconoscibili nella descrizione della fonte.
+
+### Attività aggiuntive da Overture Maps Places
+
+La ricerca normale integra le posizioni OSM con le sedi commerciali della release Overture 2026-11-18.0 entro i confini di Pistoia, Prato e Firenze. Il catalogo aggiuntivo comprende sedi con nome, categoria pertinente, stato `open` e confidence di almeno 0,80. Lo stato di apertura è quello della fonte. Il confronto spaziale normalizza i nomi e valuta distanze, somiglianza e, dove disponibile, indirizzo. Possono rimanere duplicati, attività cessate e omissioni. Le schede OSM mantengono gli identificativi usati dai fatturati. Nel registro comunale di Firenze le posizioni continuano a essere consultabili separatamente.
+
+I settori in `dati/esercizi` sono selezionati per intersezione con il bacino e poi filtrati per distanza. Per rigenerarli dalla radice del progetto, installare pyarrow, shapely e rapidfuzz e passare allo script le partizioni GeoParquet del [catalogo Overture](https://stac.overturemaps.org/2026-11-18.0/places/place/collection.json) che intersecano le tre province. Per questa release la partizione è 00009.
+
+```sh
+python3 _portal/build_places.py part-00009-*.parquet --release 2026-11-18.0 --data dati
+```
+
+Overture Maps Foundation. I dati selezionati provengono da Meta, Microsoft, BrightQuery, OpenTravel Alliance, PinMeTo, Uberall e AllThePlaces. Lo script accetta esclusivamente record con apporti CDLA Permissive 2.0 e CC0 1.0. Il testo CDLA è distribuito con i dati. [Attribuzioni di Overture](https://docs.overturemaps.org/attribution/#places) · [CDLA](dati/esercizi/LICENZA.txt) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/). La compilazione riconciliata con OSM è resa disponibile sotto ODbL 1.0.

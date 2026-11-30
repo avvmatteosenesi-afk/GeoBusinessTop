@@ -121,3 +121,35 @@ test('ogni sede documentata ha fonte, perimetro e collegamenti validi',()=>{
   assert.equal(new Set(municipal.map(r=>r[1])).size,municipal.length);
   assert.ok(municipal.every(r=>r[0]==='firenze'&&r[2]>43.6&&r[2]<43.9&&r[3]>11&&r[3]<11.4));
 });
+
+import { archivedActivities } from '../territorio-dati.js';
+import { categories } from '../catalogo.js';
+test('i settori geografici restituiscono gli stessi esercizi della scansione completa', async t=>{
+  const read=name=>JSON.parse(readFileSync(new URL('../dati/'+name+'.json',import.meta.url)));
+  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
+  const index=read('esercizi/indice');
+  const extras=index.tiles.flatMap(tile=>{
+    const data=read('esercizi/'+tile.key);
+    assert.equal(data.release,index.release);
+    assert.equal(data.rows.length,tile.count);
+    return data.rows;
+  });
+  assert.equal(new Set(extras.map(r=>r[0])).size,extras.length);
+  const valid=new Set([...categories.keys()].map(k=>k.split('=')[1]));
+  assert.ok(extras.every(r=>r[4] && valid.has(r[3])));
+  function distance([lat,x],[y,lon]){
+    const rad=Math.PI/180;
+    const h=Math.sin((y-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(y*rad)*Math.sin((lon-x)*rad/2)**2;
+    return 12742000*Math.asin(Math.sqrt(h));
+  }
+  for(const center of [[43.88,11.096],[43.933,10.917],[43.903,10.994],[43.77991,11.24498]]){
+    for(const [radius,category] of [[3000,'all'],[5000,'restaurant'],[1000,'auto']]){
+      const result=await archivedActivities(center,radius,category,distance);
+      assert.ok(!result.partial);
+      const found=result.elements.filter(e=>e.type==='overture').map(e=>e.id);
+      const expected=extras.filter(r=>(category==='all'||category===r[3]) && distance(center,[r[1],r[2]])<=radius);
+      assert.deepEqual(new Set(found),new Set(expected.map(r=>r[0])));
+      if(category==='all')assert.ok(found.length>0 && result.elements.length>found.length);
+    }
+  }
+});

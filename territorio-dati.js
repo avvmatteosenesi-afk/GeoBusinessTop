@@ -25,24 +25,53 @@ export function contains(geometry,[lat,lon]){
   return polygons.some(([outer,...holes])=>ringContains(outer,lon,lat) && !holes.some(h=>ringContains(h,lon,lat)));
 }
 
+const categoryLabels=new Map(Array.from(categories,([filter,label])=>[filter.split('=')[1],label]));
+
+async function placesNear(center,radius,category,distance,osmTimestamp){
+  const index=await load('esercizi/indice');
+  if(index.osmTimestamp!==osmTimestamp)throw Error('Cataloghi in aggiornamento');
+  const [lat,lon]=center,dy=radius/110000,dx=dy/Math.cos((Math.abs(lat)+dy)*Math.PI/180);
+  const needed=index.tiles.filter(({bounds:[w,s,e,n]})=>w<=lon+dx && e>=lon-dx && s<=lat+dy && n>=lat-dy);
+  const tiles=await Promise.all(needed.map(tile=>load('esercizi/'+tile.key)));
+  const elements=[];
+  for(const tile of tiles){
+    if(tile.release!==index.release)throw Error('Archivio in aggiornamento');
+    for(const [id,y,x,key,name,address] of tile.rows){
+      if(category!=='all' && key!==category)continue;
+      if(Math.abs(y-lat)>dy || Math.abs(x-lon)>dx || distance(center,[y,x])>radius)continue;
+      elements.push({type:'overture',id,lat:y,lon:x,tags:{name,address,source:'Overture Maps',categoryLabel:categoryLabels.get(key)}});
+    }
+  }
+  return {elements,release:index.release};
+}
+
 export async function archivedActivities(center,radius,category,distance){
   const coverage=await load('coverage');
   if(!contains(coverage.geometry,center)) return null;
-  const keys=category==='all'?osmCategories:[category];
-  const source=category==='pubblici_firenze'?'Comune di Firenze':'OSM';
+  const cityRegister=category==='pubblici_firenze';
+  const keys=category==='all'?osmCategories:osmCategories.includes(category)||cityRegister?[category]:[];
   const archives=await Promise.all(keys.map(load));
   const seen=new Set(),elements=[];
   for(const [index,data] of archives.entries()){
-    if((source==='OSM' && data.timestamp!==coverage.timestamp) || !Array.isArray(data.rows)) throw Error('Archivio in aggiornamento');
-    const categoryLabel=[...categories].find(([key])=>key.endsWith('='+keys[index]))?.[1];
+    if((!cityRegister && data.timestamp!==coverage.timestamp) || !Array.isArray(data.rows)) throw Error('Archivio in aggiornamento');
+    const categoryLabel=categoryLabels.get(keys[index]),source=cityRegister?'Comune di Firenze':'OpenStreetMap';
     for(const [type,id,lat,lon,name] of data.rows){
       const key=type+'/'+id;
-      if(seen.has(key) || Math.abs(lat-center[0])>radius/110000 || distance(center,[lat,lon])>radius) continue;
+      if(seen.has(key) || Math.abs(lat-center[0])>radius/110000 || distance(center,[lat,lon])>radius)continue;
       seen.add(key);
-      elements.push({type,id,lat,lon,tags:{name,categoryLabel}});
+      elements.push({type,id,lat,lon,tags:{name,source,categoryLabel}});
     }
   }
-  return {elements,archive:archives[0].timestamp,source};
+  if(cityRegister)return {elements,archive:archives[0].timestamp,source:'Comune di Firenze'};
+  try{
+    const extra=await placesNear(center,radius,category,distance,coverage.timestamp);
+    const stamp=extra.release.slice(0,10);
+    const label=keys.length?'OSM '+coverage.timestamp.slice(0,10)+' · Overture Maps':'Overture Maps';
+    return {elements:elements.concat(extra.elements),archive:stamp,source:label};
+  }catch(error){
+    if(!keys.length)throw error;
+    return {elements,archive:coverage.timestamp,source:'OSM (Overture temporaneamente indisponibile)',partial:true};
+  }
 }
 
 export function project(grid,[lat,lon]){
