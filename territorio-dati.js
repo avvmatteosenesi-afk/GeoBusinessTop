@@ -1,5 +1,6 @@
+import { categories, osmCategories } from './catalogo.js';
 const cache=new Map();
-function load(name) {
+export function load(name) {
   if(!cache.has(name)){
     const path=new URL('./dati/'+name+'.json',import.meta.url);
     const request=fetch(path).then(r=>{
@@ -27,14 +28,21 @@ export function contains(geometry,[lat,lon]){
 export async function archivedActivities(center,radius,category,distance){
   const coverage=await load('coverage');
   if(!contains(coverage.geometry,center)) return null;
-  const data=await load(category);
-  if(data.timestamp!==coverage.timestamp || !Array.isArray(data.rows)) throw Error('Archivio in aggiornamento');
-  const elements=[];
-  for(const [type,id,lat,lon,name] of data.rows){
-    if(Math.abs(lat-center[0])>radius/110000 || distance(center,[lat,lon])>radius) continue;
-    elements.push({type,id,lat,lon,tags:{name}});
+  const keys=category==='all'?osmCategories:[category];
+  const source=category==='pubblici_firenze'?'Comune di Firenze':'OSM';
+  const archives=await Promise.all(keys.map(load));
+  const seen=new Set(),elements=[];
+  for(const [index,data] of archives.entries()){
+    if((source==='OSM' && data.timestamp!==coverage.timestamp) || !Array.isArray(data.rows)) throw Error('Archivio in aggiornamento');
+    const categoryLabel=[...categories].find(([key])=>key.endsWith('='+keys[index]))?.[1];
+    for(const [type,id,lat,lon,name] of data.rows){
+      const key=type+'/'+id;
+      if(seen.has(key) || Math.abs(lat-center[0])>radius/110000 || distance(center,[lat,lon])>radius) continue;
+      seen.add(key);
+      elements.push({type,id,lat,lon,tags:{name,categoryLabel}});
+    }
   }
-  return {elements,archive:coverage.timestamp};
+  return {elements,archive:archives[0].timestamp,source};
 }
 
 export function project(grid,[lat,lon]){

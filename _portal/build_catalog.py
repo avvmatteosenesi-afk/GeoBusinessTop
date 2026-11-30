@@ -13,6 +13,23 @@ CATEGORIES = {
     "fitness_centre": ("leisure", "fitness_centre"), "hotel": ("tourism", "hotel"),
     "clothes": ("shop", "clothes"),
 }
+EXTRA = ("dining", "cafes", "food_shops", "personal", "other_shops", "lodging")
+INACTIVE = {"no", "vacant", "closed", "disused", "abandoned", "empty", "proposed", "construction"}
+FOOD = {"bakery","butcher","seafood","greengrocer","cheese","deli","pastry","confectionery","beverages","wine","convenience","pasta","tea","coffee","health_food","frozen_food","chocolate","alcohol","ice_cream"}
+PERSONAL = {"hairdresser","beauty","massage","cosmetics","perfumery","barber","tattoo"}
+
+def extra_group(tags):
+    amenity, shop, tourism = (tags.get(k, "") for k in ("amenity","shop","tourism"))
+    if amenity in ("fast_food","food_court","ice_cream"): return "dining", amenity
+    if amenity in ("cafe","pub","biergarten"): return "cafes", amenity
+    if shop in FOOD: return "food_shops", shop
+    if shop in PERSONAL: return "personal", shop
+    if shop and shop not in INACTIVE and shop not in ("supermarket","clothes","mall","shopping_centre"):
+        return "other_shops", shop
+    if tourism in ("guest_house","hostel","motel","apartment","chalet","camp_site","caravan_site"):
+        return "lodging", tourism
+    return None
+
 PROVINCES = {"Prato", "Pistoia", "Firenze"}
 SOURCE = "https://download.openstreetmap.fr/extracts/europe/italy/toscana-latest.osm.pbf"
 
@@ -28,7 +45,7 @@ def build(source, destination):
         raise ValueError("Timestamp di origine mancante")
     factory = osmium.geom.WKBFactory()
     provinces = {}
-    points = {key: [] for key in CATEGORIES}
+    points = {key: [] for key in (*CATEGORIES,*EXTRA)}
     keys = ("amenity", "leisure", "shop", "tourism", "boundary")
     processor = osmium.FileProcessor(str(source)).with_locations().with_areas(
         osmium.filter.KeyFilter(*keys)
@@ -42,6 +59,9 @@ def build(source, destination):
             if name in PROVINCES and obj.tags.get("boundary") == "administrative":
                 provinces[name] = from_wkb(bytes.fromhex(factory.create_multipolygon(obj)))
         match = [key for key, (tag, val) in CATEGORIES.items() if obj.tags.get(tag) == val]
+        extra = extra_group(obj.tags)
+        if extra:
+            match.append(extra[0])
         if not match:
             continue
         if obj.is_node():
@@ -59,7 +79,7 @@ def build(source, destination):
             continue
         entry = [kind, number, round(lat, 6), round(lon, 6), obj.tags.get("name", "")]
         for category in match:
-            points[category].append(entry)
+            points[category].append(entry + [extra[1]] if extra and category == extra[0] else entry)
     if set(provinces) != PROVINCES:
         raise ValueError(f"Confini provinciali incompleti: {list(provinces)}")
     region = union_all(list(provinces.values()))

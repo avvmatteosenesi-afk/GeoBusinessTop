@@ -42,9 +42,9 @@ node --test _portal/portal.test.mjs
 
 ## Cartografia e demografia
 
-Le ricerche con centro nelle tre province usano un archivio OpenStreetMap distribuito insieme al sito. La data dell’estratto è inclusa nei file e visibile nei risultati. Gli elementi OSM sono selezionati entro il raggio sul loro punto rappresentativo. L’archivio comprende anche un margine toscano attorno alle province, senza garantire la copertura oltre il confine regionale. Se il catalogo è indisponibile o il punto è esterno all’area servita, il portale tenta la ricerca Overpass. Leaflet 1.9.4 è incluso in locale con la sua licenza. Se entrambi gli sfondi stradali falliscono, la mappa visualizza comuni e perimetro delle tre province.
+Le ricerche con centro nelle tre province usano un archivio OpenStreetMap distribuito insieme al sito. La data dell’estratto è inclusa nei file e visibile nei risultati. Gli elementi OSM sono selezionati entro il raggio sul loro punto rappresentativo. L’archivio comprende anche un margine toscano attorno alle province, senza garantire la copertura oltre il confine regionale. Se il catalogo è indisponibile o il punto è esterno all’area servita, le categorie OSM basate su un singolo tag tentano una ricerca Overpass. Leaflet 1.9.4 è incluso in locale con la sua licenza. Se entrambi gli sfondi stradali falliscono, la mappa visualizza comuni e perimetro delle tre province.
 
-I dati geografici in `dati/coverage.json` e nei sette file di categoria sono © OpenStreetMap contributors e distribuiti sotto [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). È possibile ricrearli con Python, osmium e shapely:
+I dati geografici in `dati/coverage.json` e nei tredici file di categoria sono © OpenStreetMap contributors e distribuiti sotto [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). È possibile ricrearli con Python, osmium e shapely:
 `python3 _portal/build_catalog.py toscana-latest.osm.pbf dati`.
 Fonte: [estratto Toscana di OSM France](https://download.openstreetmap.fr/extracts/europe/italy/toscana-latest.osm.pbf).
 
@@ -52,3 +52,7 @@ Il bacino demografico usa la [griglia nazionale ISTAT del censimento 2021](https
 
 L’estrazione della griglia ufficiale è riproducibile con Python e GDAL:
 `python3 _portal/build_population.py dati/popolazione.json`.
+
+Il filtro iniziale unisce le tredici categorie per identificativo OSM. Il registro dei pubblici esercizi del Comune di Firenze si consulta a parte perché contiene anche posizioni senza denominazione commerciale. La sua fonte è il [catalogo open data comunale](https://opendata.comune.fi.it/page_dataset_show?id=5c136300-59a8-4637-a29b-2d53bcf09e4a), CC BY 4.0. Le coordinate EPSG:3003 sono convertite in WGS84.
+
+Il catalogo economico in `dati/fatturati.json` associa ciascuna sede a un dato per esercizio, perimetro, voce contabile e fonte. Le sedi possono condividere lo stesso bilancio. Il collegamento ai punti cartografici usa un identificativo OSM verificato, quando disponibile. Le sedi documentate prive di collegamento cartografico restano consultabili nella sezione Fatturati. Le schede di repertori secondari sono riconoscibili nella descrizione della fonte.

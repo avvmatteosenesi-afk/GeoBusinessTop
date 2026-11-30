@@ -61,12 +61,12 @@ export function setupComparison(onReference) {
       }
     }
     row(['Indicatore','Sede A','Sede B'],true);
-    row(['Elementi OSM entro il raggio',a.ids.size,current.ids.size]);
+    row(['Elementi in archivio entro il raggio',a.ids.size,current.ids.size]);
     row(['Presenti solo in questa zona',counts.onlyA,counts.onlyB]);
     row(['Attività più vicina',a.nearest===null?'—':fmt.format(Math.round(a.nearest))+' m',current.nearest===null?'—':fmt.format(Math.round(current.nearest))+' m']);
     row(['Fonte cartografica',a.source,current.source]);
     row(['Interrogazione',dateFmt.format(a.time),dateFmt.format(current.time)]);
-    const summary=document.createElement('p');summary.textContent='Elementi OSM presenti in entrambe le zone: '+counts.shared+'.';
+    const summary=document.createElement('p');summary.textContent='Elementi in archivio presenti in entrambe le zone: '+counts.shared+'.';
     result.append(table,summary);
   }
   use.onclick=()=>{if(current){a=current;onReference(a);render();}};

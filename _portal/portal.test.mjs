@@ -98,3 +98,26 @@ test('bacini ISTAT, celle mancanti e archivio cartografico',()=>{
     assert.ok(data.rows.length>0 && data.rows.every(r=>Number.isFinite(r[2]) && Number.isFinite(r[3])));
   }
 });
+
+import { osmCategories } from '../catalogo.js';
+test('ogni sede documentata ha fonte, perimetro e collegamenti validi',()=>{
+  const read=name=>JSON.parse(readFileSync(new URL('../dati/'+name+'.json',import.meta.url)));
+  const {facts,sites}=read('fatturati');
+  const keys=new Set(osmCategories.flatMap(cat=>read(cat).rows.map(([type,id])=>type+'/'+id)));
+  const linked=new Set();
+  for(const site of sites){
+    const fact=facts[site.fact];
+    assert.ok(towns.some(t=>t.code===site.city));
+    assert.ok(['Società','Gruppo','Punto vendita'].includes(fact.scope));
+    assert.ok(Number.isFinite(fact.amount) && fact.amount>=0 && fact.period && fact.metric);
+    assert.equal(new URL(fact.url).protocol,'https:');
+    assert.equal(new URL(site.source).protocol,'https:');
+    if(site.osm){
+      assert.ok(keys.has(site.osm) && !linked.has(site.osm),site.name);
+      linked.add(site.osm);
+    }
+  }
+  const municipal=read('pubblici_firenze').rows;
+  assert.equal(new Set(municipal.map(r=>r[1])).size,municipal.length);
+  assert.ok(municipal.every(r=>r[0]==='firenze'&&r[2]>43.6&&r[2]<43.9&&r[3]>11&&r[3]<11.4));
+});
