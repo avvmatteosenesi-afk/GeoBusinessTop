@@ -37,7 +37,7 @@ async function placesNear(center,radius,category,distance,osmTimestamp){
   for(const tile of tiles){
     if(tile.release!==index.release)throw Error('Archivio in aggiornamento');
     for(const [id,y,x,key,name,address] of tile.rows){
-      if(category!=='all' && key!==category)continue;
+      if(category!=='all' && key!==category && !(category==='bar' && key==='cafes'))continue;
       if(Math.abs(y-lat)>dy || Math.abs(x-lon)>dx || distance(center,[y,x])>radius)continue;
       elements.push({type:'overture',id,lat:y,lon:x,tags:{name,address,source:'Overture Maps',categoryLabel:categoryLabels.get(key)}});
     }
@@ -49,7 +49,7 @@ export async function archivedActivities(center,radius,category,distance){
   const coverage=await load('coverage');
   if(!contains(coverage.geometry,center)) return null;
   const cityRegister=category==='pubblici_firenze';
-  const keys=category==='all'?osmCategories:osmCategories.includes(category)||cityRegister?[category]:[];
+  const keys=category==='bar'?['bar','cafes']:category==='all'?osmCategories:osmCategories.includes(category)||cityRegister?[category]:[];
   const archives=await Promise.all(keys.map(load));
   const seen=new Set(),elements=[];
   for(const [index,data] of archives.entries()){
