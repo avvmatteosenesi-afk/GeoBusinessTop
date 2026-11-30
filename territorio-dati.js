@@ -26,6 +26,7 @@ export function contains(geometry,[lat,lon]){
 }
 
 const categoryLabels=new Map(Array.from(categories,([filter,label])=>[filter.split('=')[1],label]));
+categoryLabels.set('bar','Bar');categoryLabels.set('cafes','Caffè, pub e birrerie');
 
 async function placesNear(center,radius,category,distance,osmTimestamp){
   const index=await load('esercizi/indice');
