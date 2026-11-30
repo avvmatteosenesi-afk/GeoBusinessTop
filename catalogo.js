@@ -1,6 +1,6 @@
 export const categories = new Map([
-  ['catalog=all','Tutti gli esercizi mappati'],['amenity=restaurant','Ristoranti'],['amenity=bar','Bar'],
-  ['catalog=cafes','Caffè, pub e birrerie'],['catalog=dining','Ristorazione veloce e gelaterie'],
+  ['catalog=all','Tutti gli esercizi mappati'],['amenity=restaurant','Ristoranti'],['amenity=bar','Bar, caffè, pub e birrerie'],
+  ['catalog=dining','Ristorazione veloce e gelaterie'],
   ['shop=supermarket','Supermercati'],['catalog=food_shops','Alimentari e negozi specializzati'],
   ['amenity=pharmacy','Farmacie'],['catalog=personal','Cura della persona'],
   ['shop=clothes','Abbigliamento'],['catalog=other_shops','Altri negozi'],
@@ -8,7 +8,7 @@ export const categories = new Map([
   ['places=auto','Auto, ricambi e officine'],['places=fuel','Distributori di carburante'],
   ['places=laundry','Lavanderie'],['registro=pubblici_firenze','Pubblici esercizi · Comune di Firenze']
 ]);
-export const osmCategories = [...categories.keys()].filter(key=>key!=='catalog=all' && !key.startsWith('registro=') && !key.startsWith('places=')).map(key=>key.split('=')[1]);
+export const osmCategories = [...categories.keys(),'catalog=cafes'].filter(key=>key!=='catalog=all' && !key.startsWith('registro=') && !key.startsWith('places=')).map(key=>key.split('=')[1]);
 const euros = new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
 function link(label,url){
   const a=document.createElement('a');
