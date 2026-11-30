@@ -24,6 +24,10 @@ export function financialLabel(fact){
   const amount=document.createElement('strong');
   amount.textContent=fact.scope+' · '+euros.format(fact.amount);
   box.append(amount,document.createElement('br'),fact.entity+' · '+fact.period,document.createElement('br'),link(fact.metric+' ↗',fact.url));
+  if(fact.vat)box.append(document.createElement('br'),'Partita IVA: '+fact.vat);
+  for(const [key,label] of [['netIncome','Utile/perdita'],['equity','Patrimonio netto'],['assets','Totale attivo'],['debt','Debiti']])if(Number.isFinite(fact[key]))box.append(document.createElement('br'),label+': '+euros.format(fact[key]));
+  if(Number.isFinite(fact.employees))box.append(document.createElement('br'),'Dipendenti: '+fact.employees);
+  if(fact.balanceUrl)box.append(document.createElement('br'),link('Bilancio integrale ↗',fact.balanceUrl));
   return box;
 }
 export function financialDirectory(data,towns){
